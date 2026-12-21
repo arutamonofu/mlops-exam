@@ -10,6 +10,14 @@ import onnxruntime as ort
 from skl2onnx import convert_sklearn
 from skl2onnx.common.data_types import FloatTensorType
 
+import argparse
+import json
+import os
+
+import mlflow
+import yaml
+from mlflow import MlflowClient
+
 
 def load_xy(csv_path: Path, target_col: str = "target") -> tuple[np.ndarray, np.ndarray]:
     df = pd.read_csv(csv_path)
@@ -49,7 +57,6 @@ def evaluate_model(
     }
 
 
-
 def export_to_onnx(
     model: LogisticRegression,
     n_features: int,
@@ -82,3 +89,81 @@ def export_to_onnx(
             raise ValueError("ONNX probabilities diverge from scikit-learn output!")
 
     return onnx_model
+
+
+def run_training(
+    *,
+    train_path: Path = Path("data/processed/train.csv"),
+    val_path: Path = Path("data/processed/val.csv"),
+    params_path: Path = Path("params.yaml"),
+    model_output_path: Path = Path("models/model.onnx"),
+    metrics_output_path: Path = Path("metrics.json"),
+    dry_run: bool = False,
+) -> dict[str, float | str]:
+    params = yaml.safe_load(params_path.read_text())["train"]
+
+    X_train, y_train = load_xy(train_path)
+    X_val, y_val = load_xy(val_path)
+    if dry_run:
+        X_train, y_train = X_train[:20], y_train[:20]
+        max_iter = 5
+    else:
+        max_iter = int(params["max_iter"])
+
+    tracking_uri = os.getenv("MLFLOW_TRACKING_URI", "sqlite:///mlflow.db")
+    mlflow.set_tracking_uri(tracking_uri)
+    mlflow.set_experiment("logreg-classification")
+
+    with mlflow.start_run() as run:
+        mlflow.log_params({**params, "max_iter": max_iter, "dry_run": dry_run})
+
+        model = train_logreg(
+            X_train,
+            y_train,
+            C=float(params["C"]),
+            max_iter=max_iter,
+            random_state=int(params["random_state"]),
+            solver=str(params["solver"]),
+        )
+        metrics = evaluate_model(model, X_val, y_val)
+        mlflow.log_metrics(metrics)
+
+        onnx_model = export_to_onnx(
+            model,
+            n_features=X_train.shape[1],
+            output_path=model_output_path,
+            verify_sample=X_val[:5],
+        )
+
+        if not dry_run:
+            model_name = str(params["model_name"])
+            model_info = mlflow.onnx.log_model(
+                onnx_model=onnx_model,
+                artifact_path="onnx_model",
+                input_example=X_val[:2].astype(np.float32),
+                registered_model_name=model_name,
+            )
+            if metrics["val_accuracy"] >= float(params["accuracy_threshold"]):
+                MlflowClient().set_registered_model_alias(
+                    name=model_name,
+                    alias="champion",
+                    version=model_info.registered_model_version,
+                )
+
+        result: dict[str, float | str] = {**metrics, "mlflow_run_id": run.info.run_id}
+
+    metrics_output_path.parent.mkdir(parents=True, exist_ok=True)
+    metrics_output_path.write_text(json.dumps(result, indent=2))
+    return result
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args()
+    metrics = run_training(dry_run=args.dry_run)
+    print(json.dumps(metrics, indent=2))
+
+
+if __name__ == "__main__":
+    main()
