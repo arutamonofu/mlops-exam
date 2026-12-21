@@ -6,6 +6,15 @@ import pytest
 from sklearn.datasets import make_classification
 from sklearn.linear_model import LogisticRegression
 
+from mlops_exam.train import train_logreg
+
+
+@pytest.fixture
+def isolated_mlflow(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
+    tracking_uri = f"sqlite:///{tmp_path / 'mlflow.db'}"
+    monkeypatch.setenv("MLFLOW_TRACKING_URI", tracking_uri)
+    return tracking_uri
+
 
 @pytest.fixture(scope="module")
 def trained_model() -> LogisticRegression:
@@ -16,7 +25,9 @@ def trained_model() -> LogisticRegression:
         n_classes=2,
         random_state=42,
     )
-    return train_logreg(X.astype(np.float32), y, C=1.0, max_iter=200, random_state=42, solver="lbfgs")
+    return train_logreg(
+        X.astype(np.float32), y, C=1.0, max_iter=200, random_state=42, solver="lbfgs"
+    )
 
 
 @pytest.fixture

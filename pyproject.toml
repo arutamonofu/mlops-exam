@@ -16,7 +16,7 @@ dependencies = [
     "onnxruntime>=1.32.0",
     "pandas>=3.1.2",
     "pyyaml>=6.0.5",
-    "scikit-learn>=1.5,<1.10",
+    "scikit-learn>=1.10.0",
     "skl2onnx>=1.21.0",
 ]
 
@@ -69,9 +69,13 @@ minversion = "9.0"
 testpaths = ["tests"]
 markers = [
     "slow: долгие тесты (обучение, большие данные)",
-    "ignore:Since version 1\\.10, it is not needed to import enable_iterative_imputer:UserWarning:sklearn\\.experimental\\.enable_iterative_imputer",
+    "e2e: end-to-end тесты",
 ]
-filterwarnings = ["error"]
+filterwarnings = [
+    "error",
+    "ignore:Since version 1\\.10, it is not needed to import enable_iterative_imputer:UserWarning:sklearn\\.experimental\\.enable_iterative_imputer",
+    "ignore:.*Any type hint is inferred as AnyType.*:UserWarning:mlflow\\..*",
+]
 
 [tool.commitizen]
 name = "cz_conventional_commits"

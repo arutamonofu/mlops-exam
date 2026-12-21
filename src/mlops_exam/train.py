@@ -1,22 +1,19 @@
-from pathlib import Path
-
-import numpy as np
-import pandas as pd
-from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import accuracy_score, f1_score
-
-import onnx
-import onnxruntime as ort
-from skl2onnx import convert_sklearn
-from skl2onnx.common.data_types import FloatTensorType
-
 import argparse
 import json
 import os
+from pathlib import Path
 
 import mlflow
+import numpy as np
+import onnx
+import onnxruntime as ort
+import pandas as pd
 import yaml
 from mlflow import MlflowClient
+from skl2onnx import convert_sklearn
+from skl2onnx.common.data_types import FloatTensorType
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score, f1_score
 
 
 def load_xy(csv_path: Path, target_col: str = "target") -> tuple[np.ndarray, np.ndarray]:
@@ -36,7 +33,7 @@ def train_logreg(
     solver: str = "lbfgs",
 ) -> LogisticRegression:
     model = LogisticRegression(
-        C=C,
+        alpha=1.0 / C,
         max_iter=max_iter,
         random_state=random_state,
         solver=solver,

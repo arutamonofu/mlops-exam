@@ -1,11 +1,11 @@
 import numpy as np
+import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
-import pytest
-from mlops_exam.train import train_logreg
 from sklearn.exceptions import ConvergenceWarning
-from sklearn.datasets import make_classification
 from sklearn.linear_model import LogisticRegression
+
+from mlops_exam.train import evaluate_model, load_xy, train_logreg
 
 
 def test_load_xy_returns_float32_and_target(synthetic_split) -> None:
@@ -41,12 +41,16 @@ def test_evaluate_model_metrics_in_valid_range(synthetic_split) -> None:
     assert 0.0 <= metrics["val_f1"] <= 1.0
 
 
-@pytest.mark.filterwarnings(f"ignore::{ConvergenceWarning.__module__}.{ConvergenceWarning.__name__}")
+@pytest.mark.filterwarnings(
+    f"ignore::{ConvergenceWarning.__module__}.{ConvergenceWarning.__name__}"
+)
 def test_dry_run_mode_uses_minimal_iterations(synthetic_split) -> None:
     train_path, _, _, _ = synthetic_split
     X_train, y_train = load_xy(train_path, target_col="target")
 
-    model = train_logreg(X_train[:20], y_train[:20], C=1.0, max_iter=5, random_state=42, solver="lbfgs")
+    model = train_logreg(
+        X_train[:20], y_train[:20], C=1.0, max_iter=5, random_state=42, solver="lbfgs"
+    )
     assert hasattr(model, "classes_")
 
 
@@ -55,7 +59,9 @@ def test_dry_run_mode_uses_minimal_iterations(synthetic_split) -> None:
     batch_size=st.integers(min_value=1, max_value=32),
     fill_val=st.floats(min_value=-50.0, max_value=50.0, allow_nan=False, allow_infinity=False),
 )
-def test_predict_proba_invariants(trained_model: LogisticRegression, batch_size: int, fill_val: float) -> None:
+def test_predict_proba_invariants(
+    trained_model: LogisticRegression, batch_size: int, fill_val: float
+) -> None:
     """Property-based test"""
     X_rand = np.full((batch_size, trained_model.coef_.shape[1]), fill_val, dtype=np.float32)
     probs = trained_model.predict_proba(X_rand)

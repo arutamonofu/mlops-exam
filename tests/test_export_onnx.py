@@ -4,6 +4,7 @@ import numpy as np
 import onnx
 import onnxruntime as ort
 import pytest
+
 from mlops_exam.train import export_to_onnx, load_xy, train_logreg
 
 
@@ -42,9 +43,7 @@ def test_onnx_parity_with_sklearn_and_no_zipmap(synthetic_split, tmp_path: Path)
 
 
 @pytest.mark.parametrize("batch_size", [1, 5, 32])
-def test_onnx_supports_dynamic_batch_size(
-    synthetic_split, tmp_path: Path, batch_size: int
-) -> None:
+def test_onnx_supports_dynamic_batch_size(synthetic_split, tmp_path: Path, batch_size: int) -> None:
     train_path, _, _, _ = synthetic_split
     X_train, y_train = load_xy(train_path)
     model = train_logreg(X_train, y_train, C=1.0, max_iter=200, random_state=42)

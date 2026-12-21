@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 import yaml
+
 from mlops_exam.train import run_training
 
 
