@@ -1,0 +1,7 @@
+train:
+  random_state: 42
+  C: 1.0
+  max_iter: 500
+  solver: "lbfgs"
+  accuracy_threshold: 0.80
+  model_name: "logreg_classifier"
