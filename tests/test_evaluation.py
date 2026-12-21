@@ -5,6 +5,7 @@ import numpy as np
 import onnxruntime
 import pandas as pd
 import pytest
+
 from mlops_exam.evaluation import compute_metrics, create_submission
 
 FEATURES = np.array(
