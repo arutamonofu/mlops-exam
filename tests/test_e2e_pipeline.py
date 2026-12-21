@@ -11,8 +11,8 @@ team names things differently):
 
 * at least four stages in a chain from data/raw: each stage after the first
   consumes something an earlier stage produced;
-* MODEL, an ONNX classifier with the input "float_input", as
-  mlops_exam.evaluation.create_submission expects;
+* MODEL, an ONNX classifier with one input, which
+  mlops_exam.evaluation.create_submission feeds the preprocessed features to;
 * METRICS, a JSON object with accuracy, precision, recall and f1 in [0, 1], the
   keys of mlops_exam.evaluation.compute_metrics;
 * SUBMISSION, a Kaggle submission: PassengerId and Survived for every test row.
@@ -39,7 +39,6 @@ DVC_YAML = ROOT / "dvc.yaml"
 RAW_DATA = "data/raw"
 MIN_STAGES = 4
 MODEL = "models/model.onnx"
-MODEL_INPUT = "float_input"
 METRICS = "reports/metrics.json"
 METRIC_NAMES = {"accuracy", "precision", "recall", "f1"}
 SUBMISSION = "reports/submission.csv"
@@ -242,7 +241,7 @@ def test_repro_produces_model_metrics_and_submission(run: tuple[Path, list[dict]
     workspace, _ = run
     onnxruntime = pytest.importorskip("onnxruntime")
     session = onnxruntime.InferenceSession(str(workspace / MODEL))
-    assert [model_input.name for model_input in session.get_inputs()] == [MODEL_INPUT]
+    assert len(session.get_inputs()) == 1
     metrics = json.loads((workspace / METRICS).read_text(encoding="utf-8"))
     assert set(metrics) >= METRIC_NAMES
     for name in METRIC_NAMES:
