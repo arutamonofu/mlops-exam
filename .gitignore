@@ -1,4 +1,40 @@
-__pycache__
-.pytest_cache
-.hypothesis
-/data
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+.ruff_cache/
+.pytest_cache/
+.hypothesis/
+
+# Distribution / packaging
+build/
+dist/
+*.egg-info/
+
+__pypackages__/
+
+# Environments
+.env
+.venv
+env/
+venv/
+
+# IDE
+.idea/
+.vscode/
+
+# Coverage artifacts
+.coverage
+coverage.xml
+htmlcov/
+coverage_html/
+
+# MLflow local server & runs
+mlruns/
+mlartifacts/
+mlflow.db
+mlflow.db-shm
+mlflow.db-wal
+
+# Exported ONNX models
+*.onnx

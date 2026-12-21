@@ -4,12 +4,20 @@ version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
 authors = [
-    { name = "Лёхич", email = "alexsuvorov2506@gmail.com" }
+    { name = "Лёхич", email = "alexsuvorov2506@gmail.com" },
+    { name = "Viktoria-Litvinova", email = "vikalit12072003@gmail.com" }
 ]
 requires-python = ">=3.12"
 dependencies = [
     "dvc[s3]>=3.67.1",
+    "mlflow>=3.19.0",
+    "numpy>=2.5.5",
+    "onnx>=1.24.0",
+    "onnxruntime>=1.32.0",
     "pandas>=3.1.2",
+    "pyyaml>=6.0.5",
+    "scikit-learn>=1.10.0",
+    "skl2onnx>=1.21.0",
 ]
 
 [project.scripts]
@@ -60,9 +68,14 @@ python-version = "3.12"
 minversion = "9.0"
 testpaths = ["tests"]
 markers = [
-    "slow: долгие тесты (обучение, большие данные)"
+    "slow: долгие тесты (обучение, большие данные)",
+    "e2e: end-to-end тесты",
 ]
-filterwarnings = ["error"]
+filterwarnings = [
+    "error",
+    "ignore:Since version 1\\.10, it is not needed to import enable_iterative_imputer:UserWarning:sklearn\\.experimental\\.enable_iterative_imputer",
+    "ignore:.*Any type hint is inferred as AnyType.*:UserWarning:mlflow\\..*",
+]
 
 [tool.commitizen]
 name = "cz_conventional_commits"

@@ -1,0 +1,6 @@
+[core]
+    autostage = true
+    remote = b2
+['remote "b2"']
+    url = s3://mlops-exam-titanic-AAGVP/dvc
+    endpointurl = https://s3.us-east-005.backblazeb2.com
