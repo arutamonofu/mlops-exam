@@ -7,4 +7,13 @@ class FeatureExtractor(TransformerMixin, BaseEstimator):
         return self
 
     def transform(self, X: pd.DataFrame):
-        return X.copy()
+        result = X.copy()
+
+        result["FamilySize"] = result["SibSp"] + result["Parch"] + 1
+
+        result["Title"] = result["Name"].str.extract(
+            r" ([A-Za-z]+)\.",
+            expand=False,
+        )
+
+        return result
