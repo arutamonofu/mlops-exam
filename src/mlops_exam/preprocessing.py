@@ -1,5 +1,6 @@
 import pandas as pd
 from sklearn.base import BaseEstimator, TransformerMixin
+from sklearn.pipeline import Pipeline
 
 
 class FeatureExtractor(TransformerMixin, BaseEstimator):
@@ -55,3 +56,20 @@ class FeatureExtractor(TransformerMixin, BaseEstimator):
         )
 
         return result
+
+
+class AgeImputer(TransformerMixin, BaseEstimator):
+    def fit(self, X: pd.DataFrame, y=None):
+        return self
+
+    def transform(self, X: pd.DataFrame):
+        return X.copy()
+
+
+def build_preprocessor():
+    return Pipeline(
+        [
+            ("age_imputer", AgeImputer()),
+            ("feature_extractor", FeatureExtractor()),
+        ]
+    )

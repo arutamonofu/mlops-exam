@@ -1,9 +1,15 @@
+import numpy as np
 import pandas as pd
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
+from sklearn.linear_model import LogisticRegression
 
-from mlops_exam.preprocessing import FeatureExtractor
+from mlops_exam.preprocessing import (
+    AgeImputer,
+    FeatureExtractor,
+    build_preprocessor,
+)
 
 
 @pytest.fixture
@@ -128,3 +134,66 @@ def test_family_size_property(sibsp, parch):
     result = FeatureExtractor().fit_transform(data)
 
     assert result["FamilySize"].iloc[0] >= 1
+
+
+def test_age_imputer(passengers):
+    data = passengers.copy()
+    data["Age"] = [float("nan"), 100.0, 100.0]
+
+    imputer = AgeImputer().fit(passengers)
+    result = imputer.transform(data)
+
+    assert result["Age"].tolist() == [35.0, 100.0, 100.0]
+    assert pd.isna(data["Age"].iloc[0])
+
+
+def test_preprocessor(passengers):
+    preprocessor = build_preprocessor()
+    result = preprocessor.fit_transform(passengers)
+
+    assert isinstance(result, np.ndarray)
+    assert result.shape[0] == len(passengers)
+    assert np.isfinite(result).all()
+
+
+def test_missing_values_and_unknown_categories(passengers):
+    preprocessor = build_preprocessor().fit(passengers)
+
+    data = passengers.copy()
+    data["Age"] = [float("nan"), 20.0, 40.0]
+    data["Fare"] = [float("nan"), 50.0, 10.0]
+    data["Embarked"] = ["UNKNOWN", None, "S"]
+
+    result = preprocessor.transform(data)
+
+    assert isinstance(result, np.ndarray)
+    assert result.shape[0] == len(data)
+    assert np.isfinite(result).all()
+
+
+def test_target_leakage(passengers):
+    preprocessor = build_preprocessor().fit(passengers)
+    data = passengers.assign(
+        Survived=[0, 1, 0],
+        PassengerId=[1, 2, 3],
+    )
+
+    expected = preprocessor.transform(passengers)
+    result = preprocessor.transform(data)
+
+    assert isinstance(result, np.ndarray)
+    np.testing.assert_allclose(result, expected)
+
+
+def test_logistic_regression_integration(passengers):
+    preprocessor = build_preprocessor()
+    X = preprocessor.fit_transform(passengers)
+    y = [1, 0, 1]
+
+    model = LogisticRegression()
+    model.fit(X, y)
+
+    predictions = model.predict(X)
+
+    assert len(predictions) == len(passengers)
+    assert set(predictions).issubset({0, 1})
