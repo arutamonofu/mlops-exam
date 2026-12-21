@@ -1,6 +1,9 @@
 import pandas as pd
 from sklearn.base import BaseEstimator, TransformerMixin
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
 from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 
 class FeatureExtractor(TransformerMixin, BaseEstimator):
@@ -60,16 +63,89 @@ class FeatureExtractor(TransformerMixin, BaseEstimator):
 
 class AgeImputer(TransformerMixin, BaseEstimator):
     def fit(self, X: pd.DataFrame, y=None):
+        self.imputer_ = SimpleImputer(
+            strategy="median",
+            keep_empty_features=True,
+        )
+        self.imputer_.fit(X[["Age"]])
+
         return self
 
     def transform(self, X: pd.DataFrame):
-        return X.copy()
+        result = X.copy()
+
+        result["Age"] = self.imputer_.transform(result[["Age"]]).ravel()
+
+        return result
 
 
 def build_preprocessor():
+    numeric_features = [
+        "Age",
+        "Fare",
+        "SibSp",
+        "Parch",
+        "FamilySize",
+        "GroupSize",
+        "Age_Pclass",
+        "FarePerPerson",
+    ]
+
+    categorical_features = [
+        "Pclass",
+        "Sex",
+        "Embarked",
+        "Title",
+        "Deck",
+        "IsAlone",
+        "GroupType",
+        "IsChild",
+    ]
+
+    numeric_pipeline = Pipeline(
+        [
+            (
+                "imputer",
+                SimpleImputer(
+                    strategy="median",
+                    keep_empty_features=True,
+                ),
+            ),
+            ("scaler", StandardScaler()),
+        ]
+    )
+
+    categorical_pipeline = Pipeline(
+        [
+            (
+                "imputer",
+                SimpleImputer(
+                    strategy="most_frequent",
+                    keep_empty_features=True,
+                ),
+            ),
+            (
+                "encoder",
+                OneHotEncoder(
+                    handle_unknown="ignore",
+                    sparse_output=False,
+                ),
+            ),
+        ]
+    )
+
+    column_preprocessor = ColumnTransformer(
+        [
+            ("numeric", numeric_pipeline, numeric_features),
+            ("categorical", categorical_pipeline, categorical_features),
+        ],
+        remainder="drop",
+    )
+
     return Pipeline(
         [
             ("age_imputer", AgeImputer()),
             ("feature_extractor", FeatureExtractor()),
+            ("column_preprocessor", column_preprocessor),
         ]
     )
