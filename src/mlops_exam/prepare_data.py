@@ -3,6 +3,7 @@ from pathlib import Path
 
 import joblib
 import pandas as pd
+import yaml
 from sklearn.model_selection import train_test_split
 
 from mlops_exam.preprocessing import build_preprocessor
@@ -60,6 +61,11 @@ def main() -> None:
     parser = argparse.ArgumentParser()
 
     parser.add_argument(
+        "--params",
+        type=Path,
+        default=Path("params.yaml"),
+    )
+    parser.add_argument(
         "--input",
         type=Path,
         default=Path("data/raw/train.csv"),
@@ -69,16 +75,32 @@ def main() -> None:
         type=Path,
         default=Path("data/processed"),
     )
-    parser.add_argument("--test-size", type=float, default=0.2)
-    parser.add_argument("--random-state", type=int, default=42)
+    parser.add_argument("--test-size", type=float, default=None)
+    parser.add_argument("--random-state", type=int, default=None)
 
     args = parser.parse_args()
+
+    prepare_params = {}
+    if args.params.exists():
+        loaded = yaml.safe_load(args.params.read_text(encoding="utf-8")) or {}
+        prepare_params = loaded.get("prepare", {})
+
+    test_size = (
+        args.test_size
+        if args.test_size is not None
+        else float(prepare_params.get("test_size", 0.2))
+    )
+    random_state = (
+        args.random_state
+        if args.random_state is not None
+        else int(prepare_params.get("random_state", 42))
+    )
 
     prepare_data(
         args.input,
         args.output_dir,
-        args.test_size,
-        args.random_state,
+        test_size,
+        random_state,
     )
 
 

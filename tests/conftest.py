@@ -42,9 +42,9 @@ def synthetic_split(tmp_path: Path) -> tuple[Path, Path, np.ndarray, np.ndarray]
     X = X.astype(np.float32)
 
     train_df = pd.DataFrame(X[:90], columns=[f"f{i}" for i in range(10)])
-    train_df["target"] = y[:90]
+    train_df["Survived"] = y[:90]
     val_df = pd.DataFrame(X[90:], columns=[f"f{i}" for i in range(10)])
-    val_df["target"] = y[90:]
+    val_df["Survived"] = y[90:]
 
     train_path = tmp_path / "train.csv"
     val_path = tmp_path / "val.csv"

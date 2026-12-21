@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -6,7 +7,7 @@ import onnxruntime
 import pandas as pd
 import pytest
 
-from mlops_exam.evaluation import compute_metrics, create_submission
+from mlops_exam.evaluation import compute_metrics, create_submission, evaluate_model_onnx
 
 FEATURES = np.array(
     [
@@ -191,3 +192,31 @@ def test_compute_metrics_returns_binary_classification_metrics() -> None:
     assert metrics["precision"] == pytest.approx(1.0)
     assert metrics["recall"] == pytest.approx(2 / 3)
     assert metrics["f1"] == pytest.approx(0.8)
+
+
+def test_evaluate_model_onnx_writes_metrics_json(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    model_path: Path,
+) -> None:
+    install_fake_onnx(monkeypatch, np.array([1, 0, 0, 1], dtype=np.int64))
+    val_path = tmp_path / "val.csv"
+    pd.DataFrame(
+        {
+            "f0": [0.1, 0.2, 0.3, 0.4],
+            "f1": [1.0, -1.0, 0.5, -0.5],
+            "Survived": [1, 0, 1, 1],
+        }
+    ).to_csv(val_path, index=False)
+    output_path = tmp_path / "reports" / "metrics.json"
+
+    metrics = evaluate_model_onnx(model_path, val_path, output_path)
+
+    assert output_path.exists()
+    saved = json.loads(output_path.read_text(encoding="utf-8"))
+    assert set(saved) == {"accuracy", "precision", "recall", "f1"}
+    assert saved == metrics
+    assert saved["accuracy"] == pytest.approx(0.75)
+    assert saved["precision"] == pytest.approx(1.0)
+    assert saved["recall"] == pytest.approx(2 / 3)
+    assert saved["f1"] == pytest.approx(0.8)

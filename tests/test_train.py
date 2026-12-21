@@ -10,7 +10,7 @@ from mlops_exam.train import evaluate_model, load_xy, train_logreg
 
 def test_load_xy_returns_float32_and_target(synthetic_split) -> None:
     train_path, _, _, _ = synthetic_split
-    X, y = load_xy(train_path, target_col="target")
+    X, y = load_xy(train_path, target_col="Survived")
     assert X.dtype == np.float32
     assert X.shape == (90, 10)
     assert y.shape == (90,)
@@ -18,7 +18,7 @@ def test_load_xy_returns_float32_and_target(synthetic_split) -> None:
 
 def test_train_logreg_fits_and_is_deterministic(synthetic_split) -> None:
     train_path, _, _, _ = synthetic_split
-    X_train, y_train = load_xy(train_path, target_col="target")
+    X_train, y_train = load_xy(train_path, target_col="Survived")
 
     m1 = train_logreg(X_train, y_train, C=1.0, max_iter=200, random_state=42, solver="lbfgs")
     m2 = train_logreg(X_train, y_train, C=1.0, max_iter=200, random_state=42, solver="lbfgs")
@@ -30,8 +30,8 @@ def test_train_logreg_fits_and_is_deterministic(synthetic_split) -> None:
 
 def test_evaluate_model_metrics_in_valid_range(synthetic_split) -> None:
     train_path, val_path, _, _ = synthetic_split
-    X_train, y_train = load_xy(train_path, target_col="target")
-    X_val, y_val = load_xy(val_path, target_col="target")
+    X_train, y_train = load_xy(train_path, target_col="Survived")
+    X_val, y_val = load_xy(val_path, target_col="Survived")
 
     model = train_logreg(X_train, y_train, C=1.0, max_iter=200, random_state=42, solver="lbfgs")
     metrics = evaluate_model(model, X_val, y_val)
@@ -46,7 +46,7 @@ def test_evaluate_model_metrics_in_valid_range(synthetic_split) -> None:
 )
 def test_dry_run_mode_uses_minimal_iterations(synthetic_split) -> None:
     train_path, _, _, _ = synthetic_split
-    X_train, y_train = load_xy(train_path, target_col="target")
+    X_train, y_train = load_xy(train_path, target_col="Survived")
 
     model = train_logreg(
         X_train[:20], y_train[:20], C=1.0, max_iter=5, random_state=42, solver="lbfgs"

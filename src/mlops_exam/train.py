@@ -16,7 +16,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, f1_score
 
 
-def load_xy(csv_path: Path, target_col: str = "target") -> tuple[np.ndarray, np.ndarray]:
+def load_xy(csv_path: Path, target_col: str = "Survived") -> tuple[np.ndarray, np.ndarray]:
     df = pd.read_csv(csv_path)
     y = df[target_col].to_numpy()
     X = df.drop(columns=[target_col]).to_numpy(dtype=np.float32)
@@ -94,7 +94,7 @@ def run_training(
     val_path: Path = Path("data/processed/val.csv"),
     params_path: Path = Path("params.yaml"),
     model_output_path: Path = Path("models/model.onnx"),
-    metrics_output_path: Path = Path("metrics.json"),
+    metrics_output_path: Path = Path("reports/train_metrics.json"),
     dry_run: bool = False,
 ) -> dict[str, float | str]:
     params = yaml.safe_load(params_path.read_text())["train"]

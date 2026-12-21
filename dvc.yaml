@@ -1,0 +1,45 @@
+stages:
+  prepare_data:
+    cmd: python -m mlops_exam.prepare_data --params params.yaml --input data/raw/train.csv --output-dir data/processed
+    deps:
+      - data/raw/train.csv
+      - src/mlops_exam/prepare_data.py
+      - src/mlops_exam/preprocessing.py
+    params:
+      - prepare.test_size
+      - prepare.random_state
+    outs:
+      - data/processed/train.csv
+      - data/processed/val.csv
+      - data/processed/preprocessor.joblib
+
+  train:
+    cmd: python -m mlops_exam.train
+    deps:
+      - data/processed/train.csv
+      - data/processed/val.csv
+      - src/mlops_exam/train.py
+    params:
+      - train
+    outs:
+      - models/model.onnx
+
+  evaluate:
+    cmd: python -m mlops_exam.evaluation evaluate --model models/model.onnx --val data/processed/val.csv --output reports/metrics.json
+    deps:
+      - models/model.onnx
+      - data/processed/val.csv
+      - src/mlops_exam/evaluation.py
+    metrics:
+      - reports/metrics.json:
+          cache: false
+
+  submission:
+    cmd: python -m mlops_exam.evaluation submission --model models/model.onnx --preprocessor data/processed/preprocessor.joblib --test data/raw/test.csv --output reports/submission.csv
+    deps:
+      - models/model.onnx
+      - data/processed/preprocessor.joblib
+      - data/raw/test.csv
+      - src/mlops_exam/evaluation.py
+    outs:
+      - reports/submission.csv
