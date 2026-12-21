@@ -1,10 +1,13 @@
+import joblib
 import numpy as np
 import pandas as pd
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import train_test_split
 
+from mlops_exam.prepare_data import prepare_data
 from mlops_exam.preprocessing import (
     AgeImputer,
     FeatureExtractor,
@@ -197,3 +200,74 @@ def test_logistic_regression_integration(passengers):
 
     assert len(predictions) == len(passengers)
     assert set(predictions).issubset({0, 1})
+
+
+@pytest.fixture
+def raw_dataset(passengers, tmp_path):
+    data = (
+        pd.concat(
+            [passengers] * 4,
+            ignore_index=True,
+        )
+        .iloc[:10]
+        .copy()
+    )
+
+    data["PassengerId"] = range(1, 11)
+    data["Survived"] = [0, 1] * 5
+
+    path = tmp_path / "raw.csv"
+    data.to_csv(path, index=False)
+
+    return path
+
+
+def test_prepared_datasets(raw_dataset, tmp_path):
+    output_dir = tmp_path / "processed"
+
+    prepare_data(raw_dataset, output_dir)
+
+    assert (output_dir / "train.csv").exists()
+    assert (output_dir / "val.csv").exists()
+
+    train = pd.read_csv(output_dir / "train.csv")
+    val = pd.read_csv(output_dir / "val.csv")
+
+    assert len(train) == 8
+    assert len(val) == 2
+
+    assert train.columns.tolist() == val.columns.tolist()
+    assert "Survived" in train.columns
+    assert "PassengerId" not in train.columns
+
+    assert set(val["Survived"]) == {0, 1}
+    assert np.isfinite(train.to_numpy()).all()
+    assert np.isfinite(val.to_numpy()).all()
+
+
+def test_saved_preprocessor(raw_dataset, tmp_path):
+    output_dir = tmp_path / "processed"
+
+    prepare_data(raw_dataset, output_dir)
+
+    path = output_dir / "preprocessor.joblib"
+    assert path.exists()
+
+    preprocessor = joblib.load(path)
+
+    raw = pd.read_csv(raw_dataset)
+
+    _, raw_val = train_test_split(
+        raw,
+        test_size=0.2,
+        random_state=42,
+        stratify=raw["Survived"],
+    )
+
+    expected = preprocessor.transform(raw_val)
+    val = pd.read_csv(output_dir / "val.csv")
+
+    actual = val.drop(columns=["Survived"]).to_numpy()
+
+    np.testing.assert_allclose(actual, expected)
+    assert val["Survived"].tolist() == raw_val["Survived"].tolist()
