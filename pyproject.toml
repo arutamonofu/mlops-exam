@@ -16,7 +16,7 @@ dependencies = [
     "onnxruntime>=1.32.0",
     "pandas>=3.1.2",
     "pyyaml>=6.0.5",
-    "scikit-learn>=1.10.0",
+    "scikit-learn>=1.5,<1.10",
     "skl2onnx>=1.21.0",
 ]
 
@@ -68,7 +68,8 @@ python-version = "3.12"
 minversion = "9.0"
 testpaths = ["tests"]
 markers = [
-    "slow: долгие тесты (обучение, большие данные)"
+    "slow: долгие тесты (обучение, большие данные)",
+    "ignore:Since version 1\\.10, it is not needed to import enable_iterative_imputer:UserWarning:sklearn\\.experimental\\.enable_iterative_imputer",
 ]
 filterwarnings = ["error"]
 
