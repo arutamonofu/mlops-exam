@@ -1,0 +1,39 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-json
+      - id: check-added-large-files
+        args: ["--maxkb=1024"]
+
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: Ruff linter
+        entry: uv run ruff check --fix
+        language: system
+        types: [python]
+      - id: ruff-format
+        name: Ruff formatter
+        entry: uv run ruff format
+        language: system
+        types: [python]
+      - id: ty-check
+        name: ty type checker
+        entry: uv run --no-sync ty check
+        language: system
+        pass_filenames: false
+      - id: forbid-ml-binaries
+        name: Block raw ML datasets and model binaries from Git
+        entry: "Use DVC instead of committing raw .csv/.pt/.onnx/.ckpt files directly!"
+        language: fail
+        files: \.(pt|pth|ckpt|onnx|h5|parquet)$
+
+  - repo: https://github.com/commitizen-tools/commitizen
+    rev: v4.1.0
+    hooks:
+      - id: commitizen
+        stages: [commit-msg]
