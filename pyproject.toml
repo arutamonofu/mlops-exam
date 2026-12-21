@@ -9,6 +9,7 @@ authors = [
 requires-python = ">=3.12"
 dependencies = [
     "dvc[s3]>=3.67.1",
+    "pandas>=3.1.2",
 ]
 
 [project.scripts]
